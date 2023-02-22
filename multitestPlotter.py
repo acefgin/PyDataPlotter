@@ -39,8 +39,8 @@ def csvPlotter(folderPath, filename):
 
         for row in plots:
             if idx == 1:
-                idInfo.append([row[0], row[2]])
-                OverallResult = row[4]
+                idInfo.append([row[0], row[3]])
+                OverallResult = row[5]
             if idx == 8:
                 x = row[7:]
                 x = [float(i)/1000/60 - 5 for i in x]
@@ -104,15 +104,15 @@ def csvPlotter(folderPath, filename):
     # Print diffs data in plot
     diffs_text = 'Diffs(mvs) = Ch1:{}, Ch2:{}, Ch3:{}, Ch4:{}, Ch5:{}'.format\
     (featList[0][0], featList[1][0], featList[2][0], featList[3][0], featList[4][0])
-    # Tqs_text = 'Tqs(mins) = Ch1:{}, Ch2:{}, Ch3:{}, Ch4:{}, Ch5:{}'.format\
-    # (featList[0][1], featList[1][1], featList[2][1], featList[3][1], featList[4][1])
-    maxRate_text = 'maxRate(C/10sec) = Ch1:{}, Ch2:{}, Ch3:{}, Ch4:{}, Ch5:{}'.format\
-    (featList[0][4], featList[1][4], featList[2][4], featList[3][4], featList[4][4])
+    Tqs_text = 'Tqs(mins) = Ch1:{}, Ch2:{}, Ch3:{}, Ch4:{}, Ch5:{}'.format\
+    (featList[0][1], featList[1][1], featList[2][1], featList[3][1], featList[4][1])
+    # maxRate_text = 'maxRate(C/10sec) = Ch1:{}, Ch2:{}, Ch3:{}, Ch4:{}, Ch5:{}'.format\
+    # (featList[0][4], featList[1][4], featList[2][4], featList[3][4], featList[4][4])
     avgRate_text = 'avgRate(C/10sec) = Ch1:{}, Ch2:{}, Ch3:{}, Ch4:{}, Ch5:{}'.format\
     (featList[0][3], featList[1][3], featList[2][3], featList[3][3], featList[4][3])
     plt.text(-4, 440, diffs_text)
-    # plt.text(-4, 400, Tqs_text)
-    plt.text(-4, 400, maxRate_text)
+    plt.text(-4, 400, Tqs_text)
+    # plt.text(-4, 400, maxRate_text)
     plt.text(-4, 360, avgRate_text)
 
     #ax.legend(loc='upper left')
@@ -149,8 +149,8 @@ def fileSplitter(filename, devicePrefix, savePath):
                 headers.append(row)
                 continue
             elif status == 0:
-                if row[4] == 'Unspecified':
-                    invalidSet.add(row[1])
+                if row[5] == 'Unspecified':
+                    invalidSet.add(row[2])
                     continue
                 dateTimes.append(row)
             elif status == 1:
@@ -167,7 +167,7 @@ def fileSplitter(filename, devicePrefix, savePath):
         # print(len(detectData))
         for testNum in range(len(dateTimes)):
 
-            newFile = os.path.join(savePath, '{}_{}-{}-{}.csv'.format(devicePrefix, dateTimes[testNum][1], dateTimes[testNum][2],dateTimes[testNum][0]))
+            newFile = os.path.join(savePath, '{}_{}-{}-{}.csv'.format(devicePrefix, dateTimes[testNum][2], dateTimes[testNum][3],dateTimes[testNum][0]))
             if os.path.isfile(newFile):
                 continue
             with open(newFile,'w', newline = '') as slgTest:
@@ -189,6 +189,7 @@ if __name__=='__main__':
     filePath = sys.argv[1]
     csvName = os.path.splitext(os.path.basename(filePath))[0]
     deviceNum = input("Input NABITA number(000-999): ")
+    
     nameTxt = csvName.split("_")
 
     cwd = os.path.dirname(filePath)
