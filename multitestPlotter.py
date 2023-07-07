@@ -1,5 +1,4 @@
 import os, csv, glob
-import time, datetime
 
 import matplotlib.pyplot as plt
 import numpy as np
@@ -10,7 +9,7 @@ from stepsFilter import *
 
 import sys
 
-def csvPlotter(folderPath, filename):
+def csvPlotter(folderPath, filename, yMin, yMax):
 
     print(os.path.splitext(os.path.basename(filename))[0])
     plt.style.use('seaborn-bright')
@@ -36,11 +35,15 @@ def csvPlotter(folderPath, filename):
     with open(os.path.join(folderPath, filename),'r') as csvfile:
         plots = csv.reader(csvfile, delimiter=',')
         idx = 0
+        headerDist = {}
 
         for row in plots:
+            if idx == 0:
+                for n, header in enumerate(row):
+                    headerDist[header] = n
             if idx == 1:
-                idInfo.append([row[0], row[3]])
-                OverallResult = row[5]
+                idInfo.append([row[0], row[headerDist["Barcode"]]])
+                OverallResult = row[headerDist["OverallResult"]]
             if idx == 8:
                 x = row[7:]
                 x = [float(i)/1000/60 - 5 for i in x]
@@ -110,20 +113,23 @@ def csvPlotter(folderPath, filename):
     # (featList[0][4], featList[1][4], featList[2][4], featList[3][4], featList[4][4])
     avgRate_text = 'avgRate(C/10sec) = Ch1:{}, Ch2:{}, Ch3:{}, Ch4:{}, Ch5:{}'.format\
     (featList[0][3], featList[1][3], featList[2][3], featList[3][3], featList[4][3])
-    plt.text(-4, 440, diffs_text)
-    plt.text(-4, 400, Tqs_text)
+    text_location = int(0.9 * yMax)
+    lineSpace = int((yMax - yMin)* 0.1)
+    plt.text(-4, text_location, diffs_text)
+    plt.text(-4, text_location - lineSpace, Tqs_text)
     # plt.text(-4, 400, maxRate_text)
-    plt.text(-4, 360, avgRate_text)
+    plt.text(-4, text_location - 2 * lineSpace, avgRate_text)
 
     #ax.legend(loc='upper left')
-    plt.axis([-5,30,40,480])
+    plt.axis([-5,30, yMin, yMax])
     ax.xaxis.set_major_locator(MultipleLocator(5))
     ax.xaxis.set_major_formatter('{x:.0f}')
     ax.xaxis.set_minor_locator(MultipleLocator(2.5))
 
-    ax.yaxis.set_major_locator(MultipleLocator(40))
+    major_locator = (yMax - yMin) / 10
+    ax.yaxis.set_major_locator(MultipleLocator(major_locator))
     ax.yaxis.set_major_formatter('{x:.0f}')
-    ax.yaxis.set_minor_locator(MultipleLocator(20))
+    ax.yaxis.set_minor_locator(MultipleLocator(major_locator / 2))
 
     #plt.tight_layout()
     plt.savefig(os.path.join(folderPath, '{}.png'.format(os.path.splitext(os.path.split(filename)[1])[0])))
@@ -132,7 +138,7 @@ def csvPlotter(folderPath, filename):
 
 def fileSplitter(filename, devicePrefix, savePath):
     headers = []
-    dateTimes = []
+    testInfos = []
     lysisData = []
     detectData = []
 
@@ -140,8 +146,13 @@ def fileSplitter(filename, devicePrefix, savePath):
         rows = csv.reader(multiTests, delimiter=',')
         status = 0
         invalidSet = set()
+        headerDist = {}
+        splitPrapFlag = False
 
         for row in rows:
+            if not splitPrapFlag:
+                for n, header in enumerate(row):
+                    headerDist[header] = n
 
             if len(row) == 0:
                 status += 1
@@ -149,10 +160,10 @@ def fileSplitter(filename, devicePrefix, savePath):
                 headers.append(row)
                 continue
             elif status == 0:
-                if row[5] == 'Unspecified':
-                    invalidSet.add(row[2])
+                if row[headerDist["OverallResult"]] == 'Unspecified':
+                    invalidSet.add(row[headerDist["RunId"]])
                     continue
-                dateTimes.append(row)
+                testInfos.append(row)
             elif status == 1:
                 if row[1] in invalidSet:
                     continue
@@ -161,21 +172,22 @@ def fileSplitter(filename, devicePrefix, savePath):
                 if row[1] in invalidSet:
                     continue
                 detectData.append(row)
-        # print(len(headers))
-        # print(len(dateTimes))
-        # print(len(lysisData))
-        # print(len(detectData))
-        for testNum in range(len(dateTimes)):
 
-            newFile = os.path.join(savePath, '{}_{}-{}-{}.csv'.format(devicePrefix, dateTimes[testNum][2], dateTimes[testNum][3],dateTimes[testNum][0]))
+        for testNum in range(len(testInfos)):
+
+            newFile = os.path.join(savePath, '{}_{}-{}-{}.csv'.format( \
+                devicePrefix, testInfos[testNum][headerDist["RunId"]], \
+                testInfos[testNum][headerDist["Barcode"]], \
+                testInfos[testNum][headerDist["SampleId"]]))
             if os.path.isfile(newFile):
                 continue
             with open(newFile,'w', newline = '') as slgTest:
                 writer = csv.writer(slgTest)
                 writer.writerow(headers[0])
-                writer.writerow(dateTimes[testNum])
+                writer.writerow(testInfos[testNum])
                 writer.writerow('\n')
                 writer.writerow(headers[1])
+
                 for i in range(2):
                     writer.writerow(lysisData[2 * testNum + i])
                 writer.writerow('\n')
@@ -185,11 +197,12 @@ def fileSplitter(filename, devicePrefix, savePath):
 
 if __name__=='__main__':
 
-
     filePath = sys.argv[1]
     csvName = os.path.splitext(os.path.basename(filePath))[0]
     deviceNum = input("Input NABITA number(000-999): ")
-    
+    yMin = input("Input min for y axis: ")
+    yMax = input("Input max for y axis: ")
+
     nameTxt = csvName.split("_")
 
     cwd = os.path.dirname(filePath)
@@ -204,7 +217,8 @@ if __name__=='__main__':
         os.mkdir(savePath)
 
     filename = '{}.csv'.format(csvName)
-    fileSplitter(filename, devicePrefix, savePath)
+    print(filePath, filename)
+    fileSplitter(filePath, devicePrefix, savePath)
 
     filenames = sorted(glob.glob(os.path.join(savePath, '*.csv')))
 
@@ -216,10 +230,9 @@ if __name__=='__main__':
 
         for filename in filenames:
 
-            idInfo, overallRlt, featList = csvPlotter(savePath, filename)
+            idInfo, overallRlt, featList = csvPlotter(savePath, filename, int(yMin), int(yMax))
             data2Write = [idInfo[0][0], idInfo[0][1], overallRlt]
             for i in range(5):
-
                 data2Write.append(str(featList[i][0]))
             writer.writerow(data2Write)
 

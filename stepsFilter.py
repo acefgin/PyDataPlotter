@@ -62,8 +62,8 @@ def labelSteps(datas):
 			if len(datas) > 10: cp = (maxIndex - datas[maxIndex + 1] / dataDiffs[maxIndex]) * 10 / 60 - 5
 	avgRate = 0
 	if stepWidth != 0: avgRate = stepDiff/stepWidth
-	
-	return listOfSteps, round(stepDiff, 1), round(cp, 1), round(stepWidth, 1), round(avgRate, 1), round(maxDiff, 1)
+
+	return listOfSteps, round(stepDiff, 1), round(cp, 1), round(stepWidth, 1), round(avgRate, 2), round(maxDiff, 1)
 
 def results_processing(datas):
 	volDiffs = np.zeros(5)
