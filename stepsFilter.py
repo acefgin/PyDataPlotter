@@ -8,9 +8,9 @@ def labelSteps(datas):
 		datas = datas[4:-5]
 	dataDiffs = np.diff(datas)
 
-	rate_threshold = 0.3
-	width_LB = 18
-	avgRate_LB = 0.5
+	rate_threshold = 0.4
+	width_LB = 15
+	avgRate_LB = 0.61
 
 	listOfSteps = []
 	inStep = False

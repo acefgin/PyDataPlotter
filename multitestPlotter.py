@@ -12,7 +12,7 @@ import sys
 def csvPlotter(folderPath, filename, yMin, yMax):
 
     print(os.path.splitext(os.path.basename(filename))[0])
-    plt.style.use('seaborn-bright')
+    plt.style.use('seaborn-v0_8-bright')
 
     plt.rc('axes', linewidth=2)
     font = {'weight' : 'bold',
@@ -30,6 +30,7 @@ def csvPlotter(folderPath, filename, yMin, yMax):
     rlt = []
     idInfo = []
     ChResult = []
+    ChLabel = []
     OverallResult = ""
 
     with open(os.path.join(folderPath, filename),'r') as csvfile:
@@ -48,30 +49,35 @@ def csvPlotter(folderPath, filename, yMin, yMax):
                 x = row[7:]
                 x = [float(i)/1000/60 - 5 for i in x]
             if idx == 11:
+                ChLabel.append(row[4])
                 ChResult.append(row[5])
                 y1 = row[7:]
                 rlt.append(row[6])
                 y1 = np.array([float(i) for i in y1])
                 if len(y1) >= 9: signalList.append(smooth(y1))
             if idx == 12:
+                ChLabel.append(row[4])
                 ChResult.append(row[5])
                 y2 = row[7:]
                 rlt.append(row[6])
                 y2 = np.array([float(i) for i in y2])
                 if len(y2) >= 9: signalList.append(smooth(y2))
             if idx == 13:
+                ChLabel.append(row[4])
                 ChResult.append(row[5])
                 y3 = row[7:]
                 rlt.append(row[6])
                 y3 = np.array([float(i) for i in y3])
                 if len(y3) >= 9: signalList.append(smooth(y3))
             if idx == 14:
+                ChLabel.append(row[4])
                 ChResult.append(row[5])
                 y4 = row[7:]
                 rlt.append(row[6])
                 y4 = np.array([float(i) for i in y4])
                 if len(y4) >= 9: signalList.append(smooth(y4))
             if idx == 15:
+                ChLabel.append(row[4])
                 ChResult.append(row[5])
                 y5 = row[7:]
                 rlt.append(row[6])
@@ -90,20 +96,20 @@ def csvPlotter(folderPath, filename, yMin, yMax):
                 diff = round(consecutiveSum(np.diff(signalList[i]), 50), 1)
             featList[i] = [diff, cp, stepWidth, avgRate, maxDiff]
 
-    plt.figure(num=None, figsize=(24, 6), dpi=40)
+    plt.figure(num=None, figsize=(24, 6), dpi=60)
     ax = plt.subplot(111)
-    ax.plot(x, y1, color = 'r', linewidth=2, label='Ch1')
-    ax.plot(x, y2, color = '#35ff35', linewidth=2, label='Ch2')
-    ax.plot(x, y3, color = '#3535ff', linewidth=2, label='Ch3')
-    ax.plot(x, y4, color = '#35ffff', linewidth=2, label='Ch4')
-    ax.plot(x, y5, color = '#ff35ff', linewidth=2, label='Ch5')
+    ax.plot(x, y1, color = 'r', linewidth=2, label=ChLabel[0])
+    ax.plot(x, y2, color = '#35ff35', linewidth=2, label=ChLabel[1])
+    ax.plot(x, y3, color = '#3535ff', linewidth=2, label=ChLabel[2])
+    ax.plot(x, y4, color = '#35ffff', linewidth=2, label=ChLabel[3])
+    ax.plot(x, y5, color = '#ff35ff', linewidth=2, label=ChLabel[4])
     plt.xlabel('Time (mins)', fontsize = 19, fontweight = 'bold')
     plt.ylabel('Signal (mvs)', fontsize = 19, fontweight = 'bold')
     plt.title('{}'.format(os.path.splitext(os.path.split(filename)[1])[0]), fontsize = 20, fontweight = 'bold')
     box = ax.get_position()
     ax.set_position([box.x0*0.35, box.y0, box.width * 1.2, box.height])
     ax.grid(linestyle = '-.')
-    ax.legend(loc='upper right',  ncol=5)
+    ax.legend(loc='upper right',  ncol=1)
     # Print diffs data in plot
     diffs_text = 'Diffs(mvs) = Ch1:{}, Ch2:{}, Ch3:{}, Ch4:{}, Ch5:{}'.format\
     (featList[0][0], featList[1][0], featList[2][0], featList[3][0], featList[4][0])
@@ -217,13 +223,12 @@ if __name__=='__main__':
         os.mkdir(savePath)
 
     filename = '{}.csv'.format(csvName)
-    print(filePath, filename)
     fileSplitter(filePath, devicePrefix, savePath)
 
     filenames = sorted(glob.glob(os.path.join(savePath, '*.csv')))
 
     reportcsvFile = os.path.join(savePath, '{}_report.csv'.format(resultFolder))
-    header = ["SampleID", "Barcode", "Result", "PD1", "PD2", "PD3", "PD4", "PD5"]
+    header = ["SampleID", "Barcode", "Result", "Ch1", "Ch2", "Ch3", "Ch4", "Ch5"]
     with open(reportcsvFile,'w', newline = '') as reportCsv:
         writer = csv.writer(reportCsv)
         writer.writerow(header)
