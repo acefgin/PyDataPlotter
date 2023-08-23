@@ -1,4 +1,4 @@
-import PyInstaller.__main__
+import PyInstaller.__main__, os
 
 PyInstaller.__main__.run([
     'multitestPlotter.py',
@@ -12,3 +12,5 @@ PyInstaller.__main__.run([
     '--distpath=./',
     '-n BITplotter'
 ])
+
+os.rmdir('build')
