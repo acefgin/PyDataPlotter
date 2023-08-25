@@ -1,0 +1,14 @@
+name: analysisEnv
+channels:
+  - defaults
+dependencies:
+  - python=3.9.7
+  - pandas
+  - pip
+  - pip:
+    - numpy
+    - matplotlib
+    - SQLAlchemy
+    - paramiko
+    - PyQt5
+    - pyinstaller

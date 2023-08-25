@@ -5,6 +5,8 @@
 
 # 
 output/
+build/
+*.exe
 
 # User-specific files
 *.rsuser
