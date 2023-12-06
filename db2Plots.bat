@@ -1,0 +1,1 @@
+"C:\python37\python.exe" db2Plots.py %*
