@@ -1,16 +1,17 @@
+import time
+import sys
+import os
+
 import pandas as pd
+import numpy as np
 import sqlalchemy
 import matplotlib.pyplot as plt
-import numpy as np
 from matplotlib.ticker import (MultipleLocator, AutoMinorLocator)
+from plotHelper import stepCalculator, lampStep, consecutiveSum, standardize
 
-import time
-from plotHelper import *
-import sys
+SENSITIVITYRATIO = 1.25
 
         
-
-
 class BIT_Run:
     def __init__(self, dfDict, sampleId):
         self.testInfo, self.lysisReads, self.detectReads = self.runQuery(dfDict, sampleId)
@@ -69,7 +70,7 @@ class BIT_Run:
         testInfo = {'SampleId': sampleId, 'Barcode': barcode, 'CreatedDate': createdDate, 'OverallResult': \
             overallResultStr, 'Assay.Name': assayName, 'Assay.Version': assayVersion, 'Comments': comments, 'RunId': runId}
         lysisReads = [lysisTime, lysisTemp]
-        detectReads ={'Time': detectTime, 'CartTemp': cartTemp, 'AdcTemp': adcTemp, 'Signals': pdReads, 'Well': Wells, 'Target': ChLabel, 'ChResult': ChResult, 'ChVolDiff': ChVolDiff}
+        detectReads ={'Time': detectTime, 'CartTemp': cartTemp, 'AdcTemp': adcTemp, 'Signals': np.array(pdReads), 'Well': Wells, 'Target': ChLabel, 'ChResult': ChResult, 'ChVolDiff': ChVolDiff}
         
         return testInfo, lysisReads, detectReads
 
@@ -84,7 +85,7 @@ def sql2Dataframes(dbFilePath):
         dfDict[table] = df
     return dfDict
 
-def plotAllRuns(dfDict, deviceDate):
+def plotAllRuns(dfDict, deviceDate, PDboardVersion, standardizeFlag):
     cwd = os.getcwd()
     savePath = os.path.join(cwd, 'plots')
 
@@ -95,27 +96,52 @@ def plotAllRuns(dfDict, deviceDate):
     sampleIdLt = runsTb['SampleId'].values.flatten()
     run = BIT_Run(dfDict, sampleIdLt[0])
     
-    cnt = 0
-    cntLimit = 50
-    
+    if PDboardVersion == '':
+        PDboardVersion = '2'
+    if standardizeFlag == '':
+        standardizeFlag = 'n'
+
+    print("Runs exporting (sampleId-barcode-result):")
     for sampleId in sampleIdLt:
         run.updateRun(dfDict, sampleId)
         testInfo, detectReads = run.testInfo, run.detectReads
         
-        barcode = testInfo['Barcode']
         OverallResult = testInfo['OverallResult']
+        if OverallResult == None:
+            continue
+        barcode = testInfo['Barcode']
         ChLabel = detectReads['Target']
         ChResult = detectReads['ChResult']
         
         info = [sampleId, barcode, ChLabel, ChResult, OverallResult]
-        plt = plotter(detectReads['Time'], detectReads['Signals'], info)
-        plt.savefig(os.path.join(savePath, f'{deviceDate}-{sampleId}-{OverallResult}.png'))
-        csvBuild(run, deviceDate)
-        
-        cnt += 1
-        if cnt >= cntLimit:
+
+        detectReadings = []
+        if PDboardVersion == '1':
+            detectReadings = detectReads['Signals']
+        elif PDboardVersion == '2':
+            detectReadings = SENSITIVITYRATIO * detectReads['Signals']
+        else:
+            print('Invalid PD board version')
             break
 
+        if standardizeFlag.lower() == 'y':
+            z_norm_readings = []
+            std_mean = 0
+            for signal in detectReadings:
+                z_norm_signal, sensor_std = standardize(signal)
+                z_norm_readings.append(z_norm_signal)
+                std_mean += sensor_std
+            std_mean /= 5
+            detectReadings = [std_mean * signal for signal in z_norm_readings]
+        else:
+            detectReadings = [signal for signal in detectReadings]
+
+        plt = plotter(detectReads['Time'], detectReadings, info)
+        
+        plt.savefig(os.path.join(savePath, f'{deviceDate}-{sampleId}-{OverallResult}.png'))
+        csvBuild(run, deviceDate)
+        plt.close()
+    print("--- %s records exported ---" % (len(sampleIdLt)))
 
 def csvBuild(run, deviceDate):
     testInfo, lysisReads, detectReads = run.testInfo, run.lysisReads, run.detectReads
@@ -170,20 +196,20 @@ def plotter(time, signalList, testInfo):
 
     x = time / 60000 - 5
     y1, y2, y3, y4, y5 = signalList
-    yMin, yMax = 0, 500
+    yMin, yMax = -10, 350
 
     sampleId, barcode, ChLabel, ChResult, OverallResult = testInfo
-    print(sampleId)
+    print(f"{sampleId}-{barcode}-{OverallResult}")
+
 
     featList = np.zeros((5,5))
 
     if len(signalList) != 0:
 
         for i in range(5):
-            if len(signalList[i]) >= 9:
-                _, diff, cp, stepWidth, avgRate, maxDiff= labelSteps(smooth(signalList[i]))
-            else:
-                _, diff, cp, stepWidth, avgRate, maxDiff= labelSteps(signalList[i])
+            
+            stepDetected = stepCalculator(signalList[i])
+            _, diff, cp, stepWidth, avgRate, maxDiff= stepDetected.getResults()
                 
             if diff == 0 and len(signalList[i]) >= 50:
                 diff = round(consecutiveSum(np.diff(signalList[i]), 50), 1)
@@ -225,7 +251,7 @@ def plotter(time, signalList, testInfo):
     ax.xaxis.set_major_formatter('{x:.0f}')
     ax.xaxis.set_minor_locator(MultipleLocator(2.5))
 
-    major_locator = (yMax - yMin) / 10
+    major_locator = (yMax - yMin) / 12
     ax.yaxis.set_major_locator(MultipleLocator(major_locator))
     ax.yaxis.set_major_formatter('{x:.0f}')
     ax.yaxis.set_minor_locator(MultipleLocator(major_locator / 2))
@@ -243,8 +269,10 @@ if __name__ == '__main__':
     dbFilePath = sys.argv[1]
     start_time = time.time()
     deviceDate = input("Input YYYY-MM-DD_Device S/N: ")
+    PDboardVersion = input("Input PD board version (1 or 2, default 2): ")
+    standardizeFlag = input("Standardize signal? (y/N): ")
 
     dfList = sql2Dataframes(dbFilePath)
-    plotAllRuns(dfList, deviceDate)
+    plotAllRuns(dfList, deviceDate, PDboardVersion, standardizeFlag)
     
-    print("--- %s seconds ---" % (time.time() - start_time))
+    print("--- %s seconds used---" % round(time.time() - start_time, 2))
