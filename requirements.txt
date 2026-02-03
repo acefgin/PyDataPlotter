@@ -1,0 +1,19 @@
+# Core dependencies
+numpy>=1.20.0
+matplotlib>=3.4.0
+pandas>=1.3.0
+
+# Database
+SQLAlchemy>=1.4.0
+
+# SSH/SFTP connectivity
+paramiko>=2.8.0
+
+# GUI (optional - only needed for main_GUI.py)
+PyQt5>=5.15.0
+
+# Excel file support
+openpyxl>=3.0.0
+
+# Build tools (optional - only needed for creating executables)
+pyinstaller>=5.0.0

@@ -203,7 +203,10 @@ def fileSplitter(filename, devicePrefix, savePath):
 
 if __name__=='__main__':
 
-    filePath = sys.argv[1]
+    if len(sys.argv) > 1:
+        filePath = sys.argv[1]
+    else:
+        filePath = input("Input CSV file path: ").strip().strip('"')
     csvName = os.path.splitext(os.path.basename(filePath))[0]
     deviceNum = input("Input NABITA number(000-999): ")
     yMin = input("Input min for y axis: ")
